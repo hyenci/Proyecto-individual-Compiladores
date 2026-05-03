@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpellScript Compiler</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@400;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="cast-flash" id="cast-flash"></div>
+
+<div class="header">
+  <div class="wand">🪄</div>
+  <h1>SpellScript</h1>
+  
+  <div class="stars-row">✦ &nbsp; ✦ &nbsp; ✦</div>
+</div>
+
+<div class="main">
+  <!-- EDITOR -->
+  <div class="panel editor-panel">
+    <div class="ph"><span class="ph-icon">📜</span> GRIMORIO DE CÓDIGO</div>
+    <textarea id="code-editor" spellcheck="false" placeholder="grimorio MiPrograma
+
+  caldero x := 10
+  lumos(x)
+
+finis"></textarea>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="compilar()">🔮 Lanzar Hechizo</button>
+      <button class="btn btn-secondary" onclick="limpiar()">✕ Limpiar</button>
+      <select class="example-select" onchange="cargarEjemplo(this.value)">
+        <option value="">— Ejemplos —</option>
+        <optgroup label="✅ Válidos">
+          <option value="v1">1 · Variables y lumos</option>
+          <option value="v2">2 · Condicional conjuro</option>
+          <option value="v3">3 · Ciclo mientras</option>
+          <option value="v4">4 · Ciclo para</option>
+          <option value="v5">5 · Función hechizo</option>
+        </optgroup>
+        <optgroup label="❌ Con errores">
+          <option value="e1">Error · Carácter inválido</option>
+          <option value="e2">Error · Cadena no cerrada</option>
+          <option value="e3">Error · Mayúsculas inválidas</option>
+          <option value="e4">Error · Llave sin cerrar</option>
+          <option value="e5">Error · Falta finis</option>
+        </optgroup>
+      </select>
+    </div>
+  </div>
+
+  <!-- TOKENS -->
+  <div class="panel">
+    <div class="ph"><span class="ph-icon">🔑</span> TABLA DE TOKENS <span class="ph-badge" id="token-count">—</span></div>
+    <div id="tokens-output"><div class="placeholder">✨ Los tokens aparecerán aquí...</div></div>
+    <div class="status-bar"><div class="status-dot s-idle" id="lex-dot"></div><span id="lex-status">Esperando análisis léxico...</span></div>
+  </div>
+
+  <!-- ERRORES -->
+  <div class="panel">
+    <div class="ph"><span class="ph-icon">⚠️</span> TABLA DE ERRORES <span class="ph-badge" id="error-count">—</span></div>
+    <div id="errors-output"><div class="placeholder">Sin errores detectados</div></div>
+  </div>
+
+  <!-- SÍMBOLOS -->
+  <div class="panel">
+    <div class="ph"><span class="ph-icon">📋</span> TABLA DE SÍMBOLOS</div>
+    <div id="symtable-output"><div class="placeholder">Las variables declaradas aparecerán aquí...</div></div>
+  </div>
+
+  <!-- ÁRBOL CANVAS -->
+  <div class="panel tree-panel">
+    <div class="ph"><span class="ph-icon">🌳</span> ÁRBOL DE DERIVACIÓN <span style="margin-left:.5rem;font-size:.6rem;color:var(--text-dim);font-weight:400;font-family:'JetBrains Mono',monospace;">(arrastra para explorar)</span></div>
+    <div id="tree-wrap"><canvas id="tree-canvas"></canvas><div class="placeholder" id="tree-placeholder">🌿 El árbol sintáctico aparecerá aquí...</div></div>
+    <div class="status-bar"><div class="status-dot s-idle" id="syn-dot"></div><span id="syn-status">Esperando análisis sintáctico...</span></div>
+  </div>
+
+  <!-- PALABRAS RESERVADAS -->
+  <div class="panel reserved-panel">
+    <div class="ph"><span class="ph-icon">📚</span> PALABRAS RESERVADAS DE SPELLSCRIPT</div>
+    <div class="reserved-grid">
+      <div class="rw-card"><span class="rw-word">grimorio</span><span class="rw-equiv">→ program</span><span class="rw-ref">Libro de hechizos de los magos</span><span class="rw-example">grimorio MiPrograma</span></div>
+      <div class="rw-card"><span class="rw-word">finis</span><span class="rw-equiv">→ end</span><span class="rw-ref">Hechizo de finalización</span><span class="rw-example">finis</span></div>
+      <div class="rw-card"><span class="rw-word">caldero</span><span class="rw-equiv">→ int/float</span><span class="rw-ref">Caldero para mezclar números</span><span class="rw-example">caldero x := 10</span></div>
+      <div class="rw-card"><span class="rw-word">pergamino</span><span class="rw-equiv">→ string</span><span class="rw-ref">Pergamino de Hogwarts</span><span class="rw-example">pergamino n := "Harry"</span></div>
+      <div class="rw-card"><span class="rw-word">oraculo</span><span class="rw-equiv">→ boolean</span><span class="rw-ref">El Oráculo dice verdad o mentira</span><span class="rw-example">oraculo x := patronus</span></div>
+      <div class="rw-card"><span class="rw-word">patronus</span><span class="rw-equiv">→ true</span><span class="rw-ref">El patronus es luz y verdad</span><span class="rw-example">oraculo x := patronus</span></div>
+      <div class="rw-card"><span class="rw-word">nox</span><span class="rw-equiv">→ false</span><span class="rw-ref">Hechizo para apagar la luz</span><span class="rw-example">oraculo y := nox</span></div>
+      <div class="rw-card"><span class="rw-word">conjuro</span><span class="rw-equiv">→ if</span><span class="rw-ref">Acto de lanzar un hechizo</span><span class="rw-example">conjuro (x > 5) { }</span></div>
+      <div class="rw-card"><span class="rw-word">salvo</span><span class="rw-equiv">→ else</span><span class="rw-ref">Salvado por otro camino mágico</span><span class="rw-example">} salvo { }</span></div>
+      <div class="rw-card"><span class="rw-word">aguarda</span><span class="rw-equiv">→ while</span><span class="rw-ref">Esperar como Dumbledore</span><span class="rw-example">aguarda (x < 10) { }</span></div>
+      <div class="rw-card"><span class="rw-word">alohomora</span><span class="rw-equiv">→ for</span><span class="rw-ref">Abre el paso del ciclo</span><span class="rw-example">alohomora (caldero i:=0;...)</span></div>
+      <div class="rw-card"><span class="rw-word">hechizo</span><span class="rw-equiv">→ function</span><span class="rw-ref">Fórmula mágica definida</span><span class="rw-example">hechizo sumar (caldero a) { }</span></div>
+      <div class="rw-card"><span class="rw-word">reparo</span><span class="rw-equiv">→ return</span><span class="rw-ref">Hechizo de reparación</span><span class="rw-example">reparo a + b</span></div>
+      <div class="rw-card"><span class="rw-word">lumos</span><span class="rw-equiv">→ print</span><span class="rw-ref">Hechizo para encender luz</span><span class="rw-example">lumos(x)</span></div>
+      <div class="rw-card"><span class="rw-word">expulso</span><span class="rw-equiv">→ break</span><span class="rw-ref">Hechizo de expulsión</span><span class="rw-example">expulso</span></div>
+      <div class="rw-card"><span class="rw-word">lanza</span><span class="rw-equiv">→ call</span><span class="rw-ref">Acción de lanzar un hechizo</span><span class="rw-example">lanza sumar(3, 5)</span></div>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+
+  <!-- DAILY PROPHET FOOTER -->
+  <div class="daily-prophet-footer">
+    <div class="daily-prophet-top-line"></div>
+  </div>
+
+<!-- ENVELOPE BUTTON -->
+<button class="hw-btn" onclick="abrirCarta()" title="¡Tienes correo de Hogwarts!"></button>
+
+<!-- HOGWARTS LETTER MODAL -->
+<div class="hw-overlay" id="hw-overlay" onclick="cerrarCarta(event)">
+  <div class="hw-carta" id="hw-carta" onclick="event.stopPropagation()">
+    <button class="hw-close" onclick="cerrarCarta()">✕</button>
+    <div class="hw-carta-title" id="hw-carta-title">Hogwarts</div>
+    <div class="hw-carta-body" id="hw-carta-body"></div>
+    <div class="hw-carta-firma" id="hw-carta-firma"></div>
+  </div>
+</div>
+</body>
+</html>
